@@ -1,0 +1,43 @@
+/* SOC Workbench: pure functions shared by the browser and tests. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.SOC = api;
+})(typeof window !== 'undefined' ? window : null, function () {
+  'use strict';
+  const required = ['timestamp', 'source', 'user', 'outcome'];
+  function validate(input) {
+    if (!Array.isArray(input) || input.length === 0 || input.length > 5000) throw new Error('Provide an array containing 1 to 5,000 events.');
+    return input.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(`Event ${index + 1} must be an object.`);
+      for (const key of required) if (typeof item[key] !== 'string' || !item[key].trim() || item[key].length > 200) throw new Error(`Event ${index + 1}: ${key} must be a non-empty string (max 200 characters).`);
+      const timestamp = item.timestamp.trim();
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) || !Number.isFinite(Date.parse(timestamp))) throw new Error(`Event ${index + 1}: timestamp must be ISO 8601 with a time zone.`);
+      const outcome = item.outcome.trim().toLowerCase();
+      if (!['failed', 'accepted'].includes(outcome)) throw new Error(`Event ${index + 1}: outcome must be failed or accepted.`);
+      return { timestamp: new Date(timestamp).toISOString(), source: item.source.trim(), user: item.user.trim(), outcome };
+    }).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  }
+  function detect(events, threshold = 5, minutes = 10) {
+    const queues = new Map(), alerted = new Set(), alerts = [];
+    for (const event of events) {
+      if (event.outcome !== 'failed') continue;
+      const ms = Date.parse(event.timestamp), queue = queues.get(event.source) || [];
+      while (queue.length && ms - Date.parse(queue[0].timestamp) > minutes * 60000) queue.shift();
+      queue.push(event); queues.set(event.source, queue);
+      if (queue.length >= threshold && !alerted.has(event.source)) {
+        alerts.push({source: event.source, count: queue.length, first: queue[0].timestamp, last: event.timestamp, users: [...new Set(queue.map(x => x.user))]});
+        alerted.add(event.source);
+      }
+    }
+    return alerts;
+  }
+  function summary(events) {
+    return { total: events.length, failed: events.filter(e => e.outcome === 'failed').length, accepted: events.filter(e => e.outcome === 'accepted').length, sources: new Set(events.map(e => e.source)).size, alerts: detect(events) };
+  }
+  function makeReport(events, note, dataset) {
+    const stats = summary(events);
+    return { generated_at: new Date().toISOString(), dataset, description: 'Descriptive triage, not a finding of compromise.', rule: 'Five failed sign-ins from one source within ten minutes; first occurrence per source.', counts: {events:stats.total, failed:stats.failed, accepted:stats.accepted, sources:stats.sources}, alerts:stats.alerts, analyst_note:note, limitation:'Fictional example or user-provided data; completeness, time zone and event provenance require verification.' };
+  }
+  return {validate, detect, summary, makeReport};
+});

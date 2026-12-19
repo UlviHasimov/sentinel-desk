@@ -1,0 +1,10 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const soc = require('./engine.js');
+const sample = JSON.parse(fs.readFileSync('sample.json','utf8'));
+test('sample detection and summary', () => { const e=soc.validate(sample); const s=soc.summary(e); assert.equal(s.total,7);assert.equal(s.failed,6);assert.equal(s.accepted,1);assert.equal(s.alerts.length,1);assert.equal(s.alerts[0].source,'192.0.2.10'); });
+test('sorts events and detects boundary in time window', () => {const e=soc.validate(sample.slice(0,5).reverse());assert.equal(soc.detect(e).length,1);assert.equal(e[0].timestamp,'2026-11-12T09:00:00.000Z')});
+test('does not flag events outside window', () => { const e=sample.slice(0,5).map((x,i)=>({...x,timestamp:`2026-11-12T09:${String(i*11).padStart(2,'0')}:00Z`}));assert.equal(soc.detect(soc.validate(e)).length,0) });
+test('rejects invalid imports', () => {assert.throws(()=>soc.validate([]));assert.throws(()=>soc.validate([{...sample[0],timestamp:'yesterday'}]));assert.throws(()=>soc.validate([{...sample[0],outcome:'unknown'}]))});
+test('export preserves analyst note and avoids raw events',()=>{const r=soc.makeReport(soc.validate(sample),'Follow up','Sample dataset');assert.equal(r.analyst_note,'Follow up');assert.equal(r.counts.events,7);assert.equal(r.events,undefined)});
