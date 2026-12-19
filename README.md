@@ -29,3 +29,7 @@ With Node.js 18 or newer: `node --test engine.test.js`. The application itself d
 ## Related work
 
 [SSH authentication triage lab](https://github.com/UlviHasimov/soc-investigation-lab) parses a narrow Linux syslog format and produces a related report.
+
+## Live demo
+
+[Open Sentinel Desk](https://ulvihasimov.github.io/sentinel-desk/) to explore the fictional sample in your browser.
