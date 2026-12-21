@@ -11,3 +11,7 @@ test('export preserves analyst note and avoids raw events',()=>{const r=soc.make
 
 test('imports companion SOC analyzer JSON with explicit UTC assumption',()=>{const report={events:[{timestamp:'2026-11-12T09:05:00',source_ip:'198.51.100.5',account:'alice',outcome:'Accepted'}]};assert.throws(()=>soc.prepareImport(report),/no time zone/);const parsed=soc.prepareImport(report,true);assert.equal(parsed[0].timestamp,'2026-11-12T09:05:00.000Z');assert.equal(parsed[0].source,'198.51.100.5');assert.equal(parsed[0].outcome,'accepted')});
 test('imports event arrays without changing timezone-aware values',()=>{assert.equal(soc.prepareImport(sample)[0].timestamp,'2026-11-12T09:00:00.000Z')});
+
+
+test('source summary groups counts and accounts accurately',()=>{const rows=soc.sourceSummary(soc.validate(sample));assert.deepEqual(rows[0],{source:'192.0.2.10',total:5,failed:5,accepted:0,users:['admin','root','test']});assert.equal(rows.length,3)});
+test('CSV quotes fields and neutralizes spreadsheet formulas',()=>{const csv=soc.eventsCsv([{timestamp:'2026-01-01T00:00:00.000Z',outcome:'failed',user:'=1+1',source:'hello,"world"'}]);assert.match(csv, /"'=1\+1"/);assert.match(csv, /"hello,""world"""/);assert.ok(csv.endsWith('\r\n'))});

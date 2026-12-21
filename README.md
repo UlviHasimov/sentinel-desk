@@ -6,7 +6,8 @@ An interactive, browser-based security operations learning project. Investigate 
 
 - Overview of events, failed and accepted sign-ins, and sources flagged.
 - Explainable rule: five failures from one source within ten minutes. The first occurrence per source is shown; a finding is not proof of compromise.
-- Search and filter the timeline, compare activity by source, and write analyst notes.
+- Search and filter the timeline, compare failed and accepted sign-ins by source, and write analyst notes.
+- Export the currently visible timeline events as CSV for further analysis, or clear filters with one click. CSV contains event details; share it only with authorized people. Formula-like cells are prefixed to reduce spreadsheet formula injection risk.
 - Import up to 5,000 events in the documented JSON format; export a JSON handoff with counts, alerts and notes.
 - Everything runs in the browser. The app does not upload imported data or use external dependencies. Avoid using sensitive production data without your organization's authorization.
 

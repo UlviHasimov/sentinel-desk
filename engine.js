@@ -51,9 +51,26 @@
   function summary(events) {
     return { total: events.length, failed: events.filter(e => e.outcome === 'failed').length, accepted: events.filter(e => e.outcome === 'accepted').length, sources: new Set(events.map(e => e.source)).size, alerts: detect(events) };
   }
+  // CSV fields that begin with spreadsheet formulas are prefixed to avoid execution.
+  function csvField(value) {
+    let field = String(value);
+    if (/^[\s\x00-\x1f]*[=+@-]/.test(field)) field = "'" + field;
+    return '"' + field.replace(/"/g, '""') + '"';
+  }
+  function eventsCsv(events) {
+    return ['timestamp,outcome,user,source', ...events.map(e => [e.timestamp,e.outcome,e.user,e.source].map(csvField).join(','))].join('\r\n') + '\r\n';
+  }
+  function sourceSummary(events) {
+    const sources = new Map();
+    for (const e of events) {
+      if (!sources.has(e.source)) sources.set(e.source, {source:e.source, total:0, failed:0, accepted:0, users:new Set()});
+      const row = sources.get(e.source); row.total++; row[e.outcome]++; row.users.add(e.user);
+    }
+    return [...sources.values()].map(row => ({...row, users:[...row.users].sort()})).sort((a,b) => b.total-a.total || a.source.localeCompare(b.source));
+  }
   function makeReport(events, note, dataset) {
     const stats = summary(events);
     return { generated_at: new Date().toISOString(), dataset, description: 'Descriptive triage, not a finding of compromise.', rule: 'Five failed sign-ins from one source within ten minutes; first occurrence per source.', counts: {events:stats.total, failed:stats.failed, accepted:stats.accepted, sources:stats.sources}, alerts:stats.alerts, analyst_note:note, limitation:'Fictional example or user-provided data; completeness, time zone and event provenance require verification.' };
   }
-  return {validate, prepareImport, detect, summary, makeReport};
+  return {validate, prepareImport, detect, summary, sourceSummary, eventsCsv, makeReport};
 });
