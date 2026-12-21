@@ -18,6 +18,22 @@
       return { timestamp: new Date(timestamp).toISOString(), source: item.source.trim(), user: item.user.trim(), outcome };
     }).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   }
+  // The companion Python analyzer emits a report object with an events array.
+  // Its traditional syslog timestamps lack a time zone: require an explicit choice.
+  function prepareImport(payload, assumeUtc = false) {
+    const records = Array.isArray(payload) ? payload : payload && payload.events;
+    if (!Array.isArray(records)) throw new Error('Expected an event array or an SOC analyzer report with an events array.');
+    const converted = records.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+      let timestamp = item.timestamp;
+      if (typeof timestamp === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?$/.test(timestamp)) {
+        if (!assumeUtc) throw new Error(`Event ${index + 1} has no time zone. Select the UTC assumption only if correct for this data.`);
+        timestamp += 'Z';
+      }
+      return { timestamp, source: item.source ?? item.source_ip, user: item.user ?? item.account, outcome: item.outcome };
+    });
+    return validate(converted);
+  }
   function detect(events, threshold = 5, minutes = 10) {
     const queues = new Map(), alerted = new Set(), alerts = [];
     for (const event of events) {
@@ -39,5 +55,5 @@
     const stats = summary(events);
     return { generated_at: new Date().toISOString(), dataset, description: 'Descriptive triage, not a finding of compromise.', rule: 'Five failed sign-ins from one source within ten minutes; first occurrence per source.', counts: {events:stats.total, failed:stats.failed, accepted:stats.accepted, sources:stats.sources}, alerts:stats.alerts, analyst_note:note, limitation:'Fictional example or user-provided data; completeness, time zone and event provenance require verification.' };
   }
-  return {validate, detect, summary, makeReport};
+  return {validate, prepareImport, detect, summary, makeReport};
 });

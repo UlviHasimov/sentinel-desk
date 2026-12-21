@@ -8,3 +8,6 @@ test('sorts events and detects boundary in time window', () => {const e=soc.vali
 test('does not flag events outside window', () => { const e=sample.slice(0,5).map((x,i)=>({...x,timestamp:`2026-11-12T09:${String(i*11).padStart(2,'0')}:00Z`}));assert.equal(soc.detect(soc.validate(e)).length,0) });
 test('rejects invalid imports', () => {assert.throws(()=>soc.validate([]));assert.throws(()=>soc.validate([{...sample[0],timestamp:'yesterday'}]));assert.throws(()=>soc.validate([{...sample[0],outcome:'unknown'}]))});
 test('export preserves analyst note and avoids raw events',()=>{const r=soc.makeReport(soc.validate(sample),'Follow up','Sample dataset');assert.equal(r.analyst_note,'Follow up');assert.equal(r.counts.events,7);assert.equal(r.events,undefined)});
+
+test('imports companion SOC analyzer JSON with explicit UTC assumption',()=>{const report={events:[{timestamp:'2026-11-12T09:05:00',source_ip:'198.51.100.5',account:'alice',outcome:'Accepted'}]};assert.throws(()=>soc.prepareImport(report),/no time zone/);const parsed=soc.prepareImport(report,true);assert.equal(parsed[0].timestamp,'2026-11-12T09:05:00.000Z');assert.equal(parsed[0].source,'198.51.100.5');assert.equal(parsed[0].outcome,'accepted')});
+test('imports event arrays without changing timezone-aware values',()=>{assert.equal(soc.prepareImport(sample)[0].timestamp,'2026-11-12T09:00:00.000Z')});
