@@ -5,8 +5,8 @@ An interactive, browser-based security operations learning project. Investigate 
 ## Features
 
 - Overview of events, failed and accepted sign-ins, and sources flagged.
-- Explainable rule: five failures from one source within ten minutes. The first occurrence per source is shown; a finding is not proof of compromise.
-- Search and filter the timeline, compare failed and accepted sign-ins by source, and write analyst notes.
+- Adjustable rule: choose 3, 5 or 10 failures within 5, 10, 30 or 60 minutes. The default is five failures in ten minutes; the first occurrence per source is shown. A finding is not proof of compromise.
+- Search and filter the timeline by outcome, account, source and UTC date. Jump from a finding to its source events, compare source and account activity, and write analyst notes.
 - Export the currently visible timeline events as CSV for further analysis, or clear filters with one click. CSV contains event details; share it only with authorized people. Formula-like cells are prefixed to reduce spreadsheet formula injection risk.
 - Import up to 5,000 events in the documented JSON format; export a JSON handoff with counts, alerts and notes.
 - Everything runs in the browser. The app does not upload imported data or use external dependencies. Avoid using sensitive production data without your organization's authorization.
@@ -29,7 +29,7 @@ Follow the [fictional SSH investigation case study](CASE-STUDY.md) for a step-by
 
 ## Detection and limitations
 
-The rule groups failures by the exact source string within a rolling ten-minute window. It does not correlate devices, validate source ownership, infer intent or prove compromise. One accepted event from another source is not automatically related. The sample is synthetic and this is a learning project, not a real incident or professional engagement. Inputs and downloaded handoffs may contain sensitive data; treat them accordingly.
+The rule groups failures by the exact source string within the selected rolling window. Rule settings apply to the entire dataset and the exported handoff; timeline filters affect only the visible events and CSV export. It does not correlate devices, validate source ownership, infer intent or prove compromise. One accepted event from another source is not automatically related. The sample is synthetic and this is a learning project, not a real incident or professional engagement. Inputs and downloaded handoffs may contain sensitive data; treat them accordingly.
 
 ## Tests
 

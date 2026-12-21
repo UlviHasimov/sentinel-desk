@@ -15,3 +15,5 @@ test('imports event arrays without changing timezone-aware values',()=>{assert.e
 
 test('source summary groups counts and accounts accurately',()=>{const rows=soc.sourceSummary(soc.validate(sample));assert.deepEqual(rows[0],{source:'192.0.2.10',total:5,failed:5,accepted:0,users:['admin','root','test']});assert.equal(rows.length,3)});
 test('CSV quotes fields and neutralizes spreadsheet formulas',()=>{const csv=soc.eventsCsv([{timestamp:'2026-01-01T00:00:00.000Z',outcome:'failed',user:'=1+1',source:'hello,"world"'}]);assert.match(csv, /"'=1\+1"/);assert.match(csv, /"hello,""world"""/);assert.ok(csv.endsWith('\r\n'))});
+
+test('configurable thresholds affect findings and exported rule consistently',()=>{const e=soc.validate(sample);assert.equal(soc.summary(e,10,10).alerts.length,0);const report=soc.makeReport(e,'','Sample dataset',3,5);assert.equal(report.alerts.length,1);assert.match(report.rule,/3 failed.*5 minutes/);assert.equal(report.alerts[0].count,3)});

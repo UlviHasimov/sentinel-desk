@@ -48,8 +48,8 @@
     }
     return alerts;
   }
-  function summary(events) {
-    return { total: events.length, failed: events.filter(e => e.outcome === 'failed').length, accepted: events.filter(e => e.outcome === 'accepted').length, sources: new Set(events.map(e => e.source)).size, alerts: detect(events) };
+  function summary(events, threshold = 5, minutes = 10) {
+    return { total: events.length, failed: events.filter(e => e.outcome === 'failed').length, accepted: events.filter(e => e.outcome === 'accepted').length, sources: new Set(events.map(e => e.source)).size, alerts: detect(events, threshold, minutes) };
   }
   // CSV fields that begin with spreadsheet formulas are prefixed to avoid execution.
   function csvField(value) {
@@ -68,9 +68,9 @@
     }
     return [...sources.values()].map(row => ({...row, users:[...row.users].sort()})).sort((a,b) => b.total-a.total || a.source.localeCompare(b.source));
   }
-  function makeReport(events, note, dataset) {
-    const stats = summary(events);
-    return { generated_at: new Date().toISOString(), dataset, description: 'Descriptive triage, not a finding of compromise.', rule: 'Five failed sign-ins from one source within ten minutes; first occurrence per source.', counts: {events:stats.total, failed:stats.failed, accepted:stats.accepted, sources:stats.sources}, alerts:stats.alerts, analyst_note:note, limitation:'Fictional example or user-provided data; completeness, time zone and event provenance require verification.' };
+  function makeReport(events, note, dataset, threshold = 5, minutes = 10) {
+    const stats = summary(events, threshold, minutes);
+    return { generated_at: new Date().toISOString(), dataset, description: 'Descriptive triage, not a finding of compromise.', rule: `${threshold} failed sign-ins from one source within ${minutes} minutes; first occurrence per source.`, counts: {events:stats.total, failed:stats.failed, accepted:stats.accepted, sources:stats.sources}, alerts:stats.alerts, analyst_note:note, limitation:'Fictional example or user-provided data; completeness, time zone and event provenance require verification.' };
   }
   return {validate, prepareImport, detect, summary, sourceSummary, eventsCsv, makeReport};
 });
