@@ -33,3 +33,5 @@ With Node.js 18 or newer: `node --test engine.test.js`. The application itself d
 ## Live demo
 
 [Open Sentinel Desk](https://ulvihasimov.github.io/sentinel-desk/) to explore the fictional sample in your browser.
+
+![Sentinel Desk dashboard preview showing sample security activity](preview.jpg)
